@@ -1,0 +1,68 @@
+generator client {
+  provider = "prisma-client-js"
+}
+
+datasource db {
+  provider = "postgresql"
+}
+
+enum Difficulte {
+  facile
+  moyen
+  difficile
+}
+
+model User {
+  id          Int          @id @default(autoincrement())
+  pseudo      String       @unique
+  password    String
+  numero_secu String
+  games       Game[]
+  scores      WallOfFame[]
+  createdAt   DateTime     @default(now())
+
+  @@index([pseudo])
+}
+
+model WallOfFame {
+  id         Int        @id @default(autoincrement())
+  score      Int
+  nbAttempts Int
+  difficulte Difficulte
+  userId     Int
+  user       User       @relation(fields: [userId], references: [id], onDelete: Cascade)
+  motId      Int
+  mot        Mot        @relation(fields: [motId], references: [id])
+  createdAt  DateTime   @default(now())
+
+  @@index([score(sort: Desc)])
+  @@index([userId])
+}
+
+model Mot {
+  id         Int          @id @default(autoincrement())
+  word       String       @unique
+  longueur   Int
+  difficulte Difficulte
+  games      Game[]
+  scores     WallOfFame[]
+
+  @@index([difficulte, longueur])
+}
+
+model Game {
+  id         Int        @id @default(autoincrement())
+  userId     Int
+  user       User       @relation(fields: [userId], references: [id], onDelete: Cascade)
+  motId      Int
+  mot        Mot        @relation(fields: [motId], references: [id])
+  attempts   String[]
+  hints      Json[]
+  won        Boolean    @default(false)
+  startedAt  DateTime   @default(now())
+  finishedAt DateTime?
+  updatedAt  DateTime   @updatedAt
+
+  @@index([userId, finishedAt])
+  @@index([userId, startedAt(sort: Desc)])
+}
